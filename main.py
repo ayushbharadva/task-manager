@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import FastAPI, Path
+from fastapi import FastAPI, Path, status
 from pydantic import BaseModel, Field
 
 
@@ -10,6 +10,10 @@ class Task(BaseModel):
         default=None, title="The description of task", max_length=500, min_length=1
     )
     completed: bool = False
+
+
+class TaskList(BaseModel):
+    tasks: list[Task]
 
 
 app = FastAPI()
@@ -31,8 +35,8 @@ def read_root():
 
 # GET
 @app.get("/tasks")
-def get_tasks():
-    return {"tasks": tasks}
+def get_tasks() -> TaskList:
+    return TaskList(tasks=tasks)
 
 
 @app.get("/tasks/{task_id}")
@@ -44,7 +48,7 @@ def get_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]):
 
 
 # POST
-@app.post("/tasks")
+@app.post("/tasks", status_code=status.HTTP_201_CREATED)
 def create_task(task: Task):
     task_index = find_task_index(task.id)
     if task_index is not None:
@@ -54,7 +58,7 @@ def create_task(task: Task):
 
 
 # PUT
-@app.put("/tasks/{task_id}")
+@app.put("/tasks/{task_id}", status_code=status.HTTP_200_OK)
 def update_task(
     task_id: Annotated[int, Path(title="The ID of the task", gt=0)], updated_task: Task
 ):
@@ -68,7 +72,7 @@ def update_task(
 
 
 # DELETE
-@app.delete("/tasks/{task_id}")
+@app.delete("/tasks/{task_id}", status_code=status.HTTP_200_OK)
 def delete_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]):
     task_index = find_task_index(task_id)
     if task_index is None:
