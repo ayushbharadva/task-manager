@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import FastAPI, Path, status
+from fastapi import FastAPI, Path, status, HTTPException
 from pydantic import BaseModel, Field
 
 
@@ -43,7 +43,9 @@ def get_tasks() -> TaskList:
 def get_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]):
     task_index = find_task_index(task_id)
     if task_index is None:
-        return {"message": "Task not found!"}
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!"
+        )
     return {"task": tasks[task_index]}
 
 
@@ -52,7 +54,9 @@ def get_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]):
 def create_task(task: Task):
     task_index = find_task_index(task.id)
     if task_index is not None:
-        return {"message": "Task already exists!"}
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Task already exists!"
+        )
     tasks.append(task)
     return {"message": "Task added successfully"}
 
@@ -63,10 +67,15 @@ def update_task(
     task_id: Annotated[int, Path(title="The ID of the task", gt=0)], updated_task: Task
 ):
     if task_id != updated_task.id:
-        return {"message": "ID in URL and body don't match"}
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="ID in URL and body don't match!",
+        )
     task_index = find_task_index(task_id)
     if task_index is None:
-        return {"message": "Task not found!"}
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!"
+        )
     tasks[task_index] = updated_task
     return {"message": "Task updated successfully"}
 
@@ -76,6 +85,8 @@ def update_task(
 def delete_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]):
     task_index = find_task_index(task_id)
     if task_index is None:
-        return {"message": "Task not found!"}
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!"
+        )
     tasks.pop(task_index)
     return {"message": "Task deleted successfully"}
