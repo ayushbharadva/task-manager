@@ -40,32 +40,32 @@ def get_tasks() -> TaskList:
 
 
 @app.get("/tasks/{task_id}")
-def get_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]):
+def get_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]) -> Task:
     task_index = find_task_index(task_id)
     if task_index is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!"
         )
-    return {"task": tasks[task_index]}
+    return tasks[task_index]
 
 
 # POST
 @app.post("/tasks", status_code=status.HTTP_201_CREATED)
-def create_task(task: Task):
+def create_task(task: Task) -> Task:
     task_index = find_task_index(task.id)
     if task_index is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Task already exists!"
         )
     tasks.append(task)
-    return {"message": "Task added successfully"}
+    return task
 
 
 # PUT
 @app.put("/tasks/{task_id}", status_code=status.HTTP_200_OK)
 def update_task(
     task_id: Annotated[int, Path(title="The ID of the task", gt=0)], updated_task: Task
-):
+) -> Task:
     if task_id != updated_task.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -77,7 +77,7 @@ def update_task(
             status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!"
         )
     tasks[task_index] = updated_task
-    return {"message": "Task updated successfully"}
+    return tasks[task_index]
 
 
 # DELETE
