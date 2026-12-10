@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import FastAPI, Path, status, HTTPException
+from fastapi import FastAPI, Path, status, HTTPException, Depends
 from pydantic import BaseModel, Field
 
 
@@ -28,6 +28,16 @@ def find_task_index(task_id: int) -> int | None:
     return None
 
 
+def get_task_index_or_404(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]):
+    task_index = find_task_index(task_id)
+    if task_index is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!")
+    return task_index
+
+
+TaskIndex = Annotated[int, Depends(get_task_index_or_404)]
+
+
 @app.get("/")
 def read_root():
     return {"message": "Welcome to Task Manager!"}
@@ -40,12 +50,7 @@ def get_tasks() -> TaskList:
 
 
 @app.get("/tasks/{task_id}")
-def get_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]) -> Task:
-    task_index = find_task_index(task_id)
-    if task_index is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!"
-        )
+def get_task(task_index: TaskIndex) -> Task:
     return tasks[task_index]
 
 
@@ -63,18 +68,11 @@ def create_task(task: Task) -> Task:
 
 # PUT
 @app.put("/tasks/{task_id}", status_code=status.HTTP_200_OK)
-def update_task(
-    task_id: Annotated[int, Path(title="The ID of the task", gt=0)], updated_task: Task
-) -> Task:
+def update_task(task_index: TaskIndex, task_id:int, updated_task: Task) -> Task:
     if task_id != updated_task.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="ID in URL and body don't match!",
-        )
-    task_index = find_task_index(task_id)
-    if task_index is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!"
         )
     tasks[task_index] = updated_task
     return tasks[task_index]
@@ -82,11 +80,6 @@ def update_task(
 
 # DELETE
 @app.delete("/tasks/{task_id}", status_code=status.HTTP_200_OK)
-def delete_task(task_id: Annotated[int, Path(title="The ID of the task", gt=0)]):
-    task_index = find_task_index(task_id)
-    if task_index is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Task not found!"
-        )
+def delete_task(task_index: TaskIndex):
     tasks.pop(task_index)
     return {"message": "Task deleted successfully"}
